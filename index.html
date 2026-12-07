@@ -106,13 +106,19 @@ button{font-family:inherit;color:#fff;touch-action:none;border:0;background:none
 #gBot{width:100%;max-width:430px}
 #gName{font-style:italic;font-weight:800;font-size:46px;line-height:.9}
 #gTag{font-size:16px;color:rgba(255,255,255,.75);margin-top:4px}
-.stat{display:flex;align-items:center;gap:10px;margin-top:7px;font-size:12px;letter-spacing:.14em;color:rgba(255,255,255,.66)}
-.stat span{width:54px}.stat i{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;display:block}
+#stats{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;margin-top:3px}
+.stat{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11px;letter-spacing:.12em;color:rgba(255,255,255,.66)}
+.stat span{width:44px}.stat i{flex:1;height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;display:block}
 .stat i b{display:block;height:100%;background:linear-gradient(90deg,var(--cy),#8ff);border-radius:5px}
-#paints{display:flex;gap:8px;margin-top:12px}
-.sw{flex:1;height:38px;border-radius:11px;border:2px solid rgba(255,255,255,.25);position:relative}
+#gTabs{display:flex;gap:4px;margin-top:13px;border-bottom:1.5px solid rgba(255,255,255,.14)}
+.tab{flex:1;height:32px;font-style:italic;font-weight:800;font-size:13px;letter-spacing:.06em;color:rgba(255,255,255,.55);border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.tab.on{color:#fff;border-bottom-color:var(--cy)}
+#paints{display:flex;gap:6px;margin-top:11px}
+#gCap{margin-top:8px;font-size:13px;color:rgba(255,255,255,.7);min-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gCap b{font-style:italic;font-weight:800;letter-spacing:.06em;color:#fff;margin-right:6px}
+.sw{flex:1;height:46px;border-radius:11px;border:2px solid rgba(255,255,255,.25);position:relative;overflow:hidden}
 .sw.sel{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.6)}
-.sw.lock:after{content:attr(data-p);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:9px;font-style:italic;font-weight:800;font-size:13px}
+.sw.lock:after{content:attr(data-p);position:absolute;left:0;right:0;bottom:0;height:16px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.78);font-style:italic;font-weight:800;font-size:11.5px;letter-spacing:.02em}
 /* result */
 #result{justify-content:center;background:rgba(3,4,10,.5);opacity:0;pointer-events:auto}
 #card{width:min(90vw,370px);text-align:center;padding:20px 20px 18px}
@@ -189,11 +195,15 @@ button{font-family:inherit;color:#fff;touch-action:none;border:0;background:none
   <div id="gBot">
     <div class="card">
       <div id="gName">KITE</div><div id="gTag">Balanced starter.</div>
-      <div class="stat"><span>SPEED</span><i><b id="st0"></b></i></div>
-      <div class="stat"><span>GRIP</span><i><b id="st1"></b></i></div>
-      <div class="stat"><span>DRIFT</span><i><b id="st2"></b></i></div>
-      <div class="stat"><span>BOOST</span><i><b id="st3"></b></i></div>
+      <div id="stats">
+        <div class="stat"><span>SPEED</span><i><b id="st0"></b></i></div>
+        <div class="stat"><span>GRIP</span><i><b id="st1"></b></i></div>
+        <div class="stat"><span>DRIFT</span><i><b id="st2"></b></i></div>
+        <div class="stat"><span>BOOST</span><i><b id="st3"></b></i></div>
+      </div>
+      <div id="gTabs"></div>
       <div id="paints"></div>
+      <div id="gCap"></div>
     </div>
     <button class="big" id="bCar">SELECT</button>
   </div>
@@ -708,6 +718,38 @@ const PAINTS = [
   { name: 'SAKURA', col: 0xff5fa8, price: 600 }, { name: 'MIDNIGHT', col: 0x0e1014, price: 800 }
 ];
 const CAR_KEYS = ['kite', 'brick', 'wisp', 'halberd'];
+// Looks a player can fit to a car. The first item in each list is free and fitted from the start.
+// Rims and stripes start on STOCK, which is whatever the car was built with.
+const RIMS = [
+  { name: 'STOCK', tip: 'The rims this car comes with.', price: 0 },
+  { name: 'APEX', style: 'five', col: 0xd9dee8, price: 300 }, { name: 'GRID', style: 'mesh', col: 0xf2f4f8, price: 300 },
+  { name: 'DEEP', style: 'dish', col: 0xcdd3df, price: 400 }, { name: 'BLADE', style: 'turbine', col: 0x23262d, price: 400 },
+  { name: 'BRONZE', style: 'six', col: 0xb07a3c, price: 500 }, { name: 'GOLD', style: 'mesh', col: 0xe0a81e, price: 700 },
+  { name: 'HALO', style: 'turbine', col: 0x15171c, halo: true, tip: 'A ring of light that matches your underglow.', price: 1500 }
+];
+const GLOWS = [
+  { name: 'CYAN', col: 0x19e6ff, price: 0 }, { name: 'ICE', col: 0xdfe8ff, price: 200 }, { name: 'LIME', col: 0x35ff5a, price: 200 }, { name: 'TOXIC', col: 0xc8ff1a, price: 300 },
+  { name: 'BLUE', col: 0x2a4bff, price: 300 }, { name: 'VIOLET', col: 0x9a35ff, price: 400 }, { name: 'RED', col: 0xff1e2e, price: 400 },
+  { name: 'PULSE', cycle: true, tip: 'Cycles through every color.', price: 1500 }
+];
+const SMOKES = [
+  { name: 'WHITE', col: 0x9eadcc, a: 1, price: 0 }, { name: 'PINK', col: 0xff6bbd, a: 1.7, price: 200 }, { name: 'CYAN', col: 0x4fe9ff, a: 1.6, price: 200 }, { name: 'LIME', col: 0x6bff7a, a: 1.6, price: 300 },
+  { name: 'VIOLET', col: 0xa860ff, a: 1.8, price: 300 }, { name: 'GOLD', col: 0xffc640, a: 1.6, price: 400 }, { name: 'RED', col: 0xff4a4a, a: 1.8, price: 400 },
+  { name: 'PRISM', cycle: true, a: 1.7, tip: 'Smoke that changes color as you drift.', price: 1500 }
+];
+const STRIPES = [
+  { name: 'STOCK', tip: 'The stripes this car comes with.', price: 0 }, { name: 'NONE', pat: null, price: 0 },
+  { name: 'TWIN', pat: 'twin', col: 0x07080b, price: 200 }, { name: 'CHALK', pat: 'twin', col: 0xf2f4f8, price: 300 },
+  { name: 'WIDE', pat: 'wide', col: 0xf2f4f8, price: 400 }, { name: 'OFFSET', pat: 'offset', col: 0xff2a1a, price: 500 },
+  { name: 'SIDE', pat: 'side', col: 0xf2f4f8, price: 400 }, { name: 'GOLD', pat: 'twin', col: 0xe0a81e, metal: true, price: 800 }
+];
+// the five things a player can change, the list each one picks from, and where the owned items are saved
+const LOOKS = [
+  { key: 'paint', label: 'PAINT', list: PAINTS, own: 'paints', free: [0, 1, 2] }, { key: 'rim', label: 'RIMS', list: RIMS, own: 'rims', free: [0] },
+  { key: 'glow', label: 'GLOW', list: GLOWS, own: 'glows', free: [0] }, { key: 'smoke', label: 'SMOKE', list: SMOKES, own: 'smokes', free: [0] },
+  { key: 'stripe', label: 'STRIPES', list: STRIPES, own: 'stripes', free: [0, 1] }
+];
+const stockLook = () => ({ paint: 0, rim: 0, glow: 0, smoke: 0, stripe: 0 });
 const MAT = {
   vc: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.4, envMapIntensity: 1.2 }),
   glass: new THREE.MeshStandardMaterial({ color: 0x05070b, roughness: 0.06, metalness: 0.9, envMapIntensity: 2.6 }),
@@ -931,6 +973,8 @@ function wheelGeo(R, wd, style, rimCol) {
   return (_wheelGeo[key] = mergeGeos(parts));
 }
 
+const _haloGeo = {};
+const haloGeo = (R, wd) => _haloGeo[R + '|' + wd] || (_haloGeo[R + '|' + wd] = xf(new THREE.TorusGeometry(R * 0.68 + 0.008, 0.012, 6, 30), wd / 2 - 0.012, 0, 0, 0, Math.PI / 2, 0));
 const bx = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => xf(new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz);
 const cylZ = (r, len, x, y, z, seg = 14) => xf(new THREE.CylinderGeometry(r, r, len, seg), x, y, z, Math.PI / 2, 0, 0);
 
@@ -988,7 +1032,7 @@ function carKitTools(sp, F, C, hull) {
 const CAR_SPECS = {
   // KITE: a compact hot hatch
   kite: {
-    R: 0.32, wd: 0.24, rim: 'five', rimCol: 0xd9dee8, z0: -1.95, z1: 1.95, zf: -1.2, zr: 1.2, rn: 0.26, rt: 0.2, ins: 0.06, tuck: 0.035, flare: 0.045, gap: 0.05,
+    R: 0.32, wd: 0.24, rim: 'five', rimCol: 0xd9dee8, stripe: { pat: 'twin', col: 0x07080b }, sw: 0.065, z0: -1.95, z1: 1.95, zf: -1.2, zr: 1.2, rn: 0.26, rt: 0.2, ins: 0.06, tuck: 0.035, flare: 0.045, gap: 0.05,
     w: [[-1.95, 0.83], [-1.6, 0.862], [-1.2, 0.875], [-0.5, 0.868], [0.4, 0.868], [1.2, 0.88], [1.7, 0.872], [1.95, 0.85]],
     sh: [[-1.95, 0.6], [-1.6, 0.69], [-1.2, 0.75], [-0.58, 0.8], [0.3, 0.84], [1.2, 0.895], [1.75, 0.91], [1.95, 0.895]],
     top: [[-1.95, 0.635], [-1.6, 0.74], [-1.2, 0.8], [-0.78, 0.845], [0, 0.86], [1.2, 0.915], [1.86, 0.93], [1.95, 0.915]],
@@ -1002,7 +1046,7 @@ const CAR_SPECS = {
         K.head.push(T.skin(s, f + 0.012, f + 0.36, T.band(0.47, 0.535)), T.face(-1, s * 0.43, s * 0.57, 0.47, 0.535));    // wrap-round headlights
         K.trim.push(tint(T.skin(s, f + 0.012, f + 0.3, T.band(0.3, 0.4)), C_BLACK));                        // corner intakes
         K.head.push(T.skin(s, f + 0.05, f + 0.2, T.band(0.335, 0.365), 0.012, 1));                          // fog lights
-        K.trim.push(tint(T.top(s * 0.42 - 0.1, s * 0.42 + 0.1, -1.3, -1.12), C_PIT));                       // bonnet vents
+        K.trim.push(tint(T.top(s * 0.42 - 0.1, s * 0.42 + 0.1, -1.3, -1.12, 0.009), C_PIT));                       // bonnet vents
         K.tail.push(T.skin(s, r - 0.3, r - 0.012, T.band(0.72, 0.82)), T.face(1, s * 0.46, s * 0.63, 0.72, 0.82));
         K.trim.push(...T.mirror(s));
         K.trim.push(tint(cylZ(0.05, 0.14, s * 0.09, 0.35, r + 0.02), C_CHROME));                            // twin centre exhaust
@@ -1014,12 +1058,11 @@ const CAR_SPECS = {
       K.trim.push(tint(T.face(1, -0.26, 0.26, 0.52, 0.64), C_BLACK), tint(T.face(1, -0.6, 0.6, 0.29, 0.44), C_BLACK));   // plate recess, valance
       for (const k of [-2, -1, 1, 2]) K.trim.push(tint(bx(0.022, 0.11, 0.2, k * 0.21, 0.3, r - 0.06), C_CARBON));   // diffuser fins
       K.accent.push(bx(1.22, 0.035, 0.42, 0, 1.345, 1.44, -0.16, 0, 0));                                    // roof spoiler
-      for (const x of [-0.185, 0.185]) { K.accent.push(T.top(x - 0.065, x + 0.065, f + 0.07, -0.8), T.roof(x - 0.065, x + 0.065)); }   // stripes
     }
   },
   // BRICK: a wide, square muscle coupe
   brick: {
-    R: 0.35, wd: 0.29, rim: 'dish', rimCol: 0xcdd3df, z0: -2.35, z1: 2.35, zf: -1.45, zr: 1.42, rn: 0.14, rt: 0.14, rv: 0.04, ins: 0.05, tuck: 0.03, flare: 0.035,
+    R: 0.35, wd: 0.29, rim: 'dish', rimCol: 0xcdd3df, stripe: { pat: 'twin', col: 0x07080b }, sw: 0.085, z0: -2.35, z1: 2.35, zf: -1.45, zr: 1.42, rn: 0.14, rt: 0.14, rv: 0.04, ins: 0.05, tuck: 0.03, flare: 0.035,
     w: [[-2.35, 0.93], [-1.9, 0.96], [-1.45, 0.97], [-0.4, 0.945], [0.5, 0.945], [1.42, 0.985], [2.0, 0.965], [2.35, 0.94]],
     sh: [[-2.35, 0.7], [-1.9, 0.775], [-1.45, 0.81], [-0.32, 0.855], [0.6, 0.875], [1.42, 0.925], [2.0, 0.915], [2.35, 0.9]],
     top: [[-2.35, 0.735], [-1.9, 0.83], [-1.45, 0.875], [-0.5, 0.915], [0.6, 0.92], [1.42, 0.95], [1.85, 0.95], [2.2, 0.955], [2.35, 0.95]],
@@ -1041,12 +1084,11 @@ const CAR_SPECS = {
       K.trim.push(tint(T.face(1, -0.74, 0.74, 0.66, 0.83), C_BLACK), tint(bx(1.62, 0.05, 0.05, 0, 0.47, r + 0.01), C_GUN));   // tail panel, rear bumper bar
       K.trim.push(tint(bx(0.44, 0.085, 0.66, 0, T.ty(0, -1.2) + 0.035, -1.2, 0.035, 0, 0), C_BLACK), tint(bx(0.38, 0.05, 0.03, 0, T.ty(0, -1.52) + 0.04, -1.53), 0x000000));   // bonnet scoop
       K.paint.push(bx(1.72, 0.04, 0.22, 0, 0.955, r - 0.085, -0.32, 0, 0));                                    // ducktail
-      for (const x of [-0.19, 0.19]) { K.accent.push(T.top(x - 0.085, x + 0.085, f + 0.05, -0.5), T.roof(x - 0.085, x + 0.085), T.top(x - 0.085, x + 0.085, 1.88, r - 0.2)); }
     }
   },
   // WISP: a low, long-bonnet drift coupe
   wisp: {
-    R: 0.33, wd: 0.26, rim: 'mesh', rimCol: 0xf2f4f8, z0: -2.2, z1: 2.2, zf: -1.36, zr: 1.3, rn: 0.28, rt: 0.2, ins: 0.06, tuck: 0.035, flare: 0.04,
+    R: 0.33, wd: 0.26, rim: 'mesh', rimCol: 0xf2f4f8, stripe: { pat: 'side', col: 0x07080b }, sw: 0.07, z0: -2.2, z1: 2.2, zf: -1.36, zr: 1.3, rn: 0.28, rt: 0.2, ins: 0.06, tuck: 0.035, flare: 0.04,
     w: [[-2.2, 0.84], [-1.8, 0.885], [-1.36, 0.9], [-0.4, 0.87], [0.5, 0.875], [1.3, 0.905], [1.85, 0.89], [2.2, 0.86]],
     sh: [[-2.2, 0.47], [-1.85, 0.64], [-1.36, 0.745], [-0.4, 0.765], [0.5, 0.785], [1.3, 0.83], [1.85, 0.835], [2.2, 0.8]],
     top: [[-2.2, 0.5], [-1.85, 0.645], [-1.36, 0.735], [-0.6, 0.795], [0.5, 0.81], [1.3, 0.85], [1.62, 0.86], [2.2, 0.835]],
@@ -1063,7 +1105,6 @@ const CAR_SPECS = {
         K.trim.push(tint(bx(0.045, 0.012, 0.26, s * (T.sx(f + 0.42, 0.33) + 0.05), 0.33, f + 0.42, 0, 0, s * 0.35), C_CARBON));   // canards
         K.accent.push(bx(0.03, 0.26, 0.2, s * 0.56, 0.99, 1.92, 0.2, 0, 0));                                // wing stands
         K.accent.push(bx(0.03, 0.2, 0.46, s * 0.83, 1.13, 1.98));                                           // end plates
-        K.accent.push(T.skin(s, -0.9, 0.86, T.frac(0.62, 0.72), 0.005, 2));                                 // side stripe
         K.trim.push(T.seam(s, -0.78), T.seam(s, 0.24, 0.06, 0.75));
       }
       K.accent.push(bx(1.64, 0.03, 0.34, 0, 1.13, 1.98, -0.1, 0, 0));                                       // wing
@@ -1074,7 +1115,7 @@ const CAR_SPECS = {
   },
   // HALBERD: a wedge-shaped mid-engined flagship
   halberd: {
-    R: 0.345, wd: 0.31, rim: 'turbine', rimCol: 0x23262d, z0: -2.28, z1: 2.28, zf: -1.42, zr: 1.36, rn: 0.3, rt: 0.16, rv: 0.035, ins: 0.07, tuck: 0.04, flare: 0.045, gap: 0.045,
+    R: 0.345, wd: 0.31, rim: 'turbine', rimCol: 0x23262d, stripe: null, sw: 0.075, z0: -2.28, z1: 2.28, zf: -1.42, zr: 1.36, rn: 0.3, rt: 0.16, rv: 0.035, ins: 0.07, tuck: 0.04, flare: 0.045, gap: 0.045,
     w: [[-2.28, 0.86], [-1.9, 0.96], [-1.42, 1.0], [-0.5, 0.955], [0.4, 0.965], [1.36, 1.02], [1.9, 1.0], [2.28, 0.96]],
     sh: [[-2.28, 0.355], [-1.9, 0.62], [-1.42, 0.785], [-0.72, 0.775], [0.2, 0.775], [1.36, 0.84], [1.9, 0.83], [2.28, 0.785]],
     top: [[-2.28, 0.36], [-1.9, 0.53], [-1.42, 0.665], [-1.02, 0.715], [-0.5, 0.775], [0.4, 0.79], [1.44, 0.855], [2.28, 0.81]],
@@ -1110,14 +1151,27 @@ function carGeo(key) {
   const sp = CAR_SPECS[key], F = hullFns(sp), hull = buildHull(sp, F, true), C = cabinFns(sp, F);
   const B = { paint: hull.paint.slice(), accent: [], glass: [], trim: hull.trim.slice() };
   buildCabin(sp, C, B);
-  const K = { paint: [], accent: [], glass: [], trim: [], head: [], tail: [] };
-  sp.kit(K, carKitTools(sp, F, C, hull));
+  const K = { paint: [], accent: [], glass: [], trim: [], head: [], tail: [] }, T = carKitTools(sp, F, C, hull);
+  sp.kit(K, T);
   const wdR = sp.wd + (key === 'brick' || key === 'halberd' ? 0.05 : 0.02), Wd = Math.max(hull.xTop[0], hull.xTop[1]);
   const join = list => { const l = list.filter(Boolean); return l.length ? mergeGeos(l) : null; };
   const geo = {
     paint: join(B.paint.concat(K.paint)), accent: join(B.accent.concat(K.accent)), glass: join(B.glass.concat(K.glass)), trim: join(B.trim.concat(K.trim)),
     head: join(K.head), tail: join(K.tail), wheelF: wheelGeo(sp.R, sp.wd, sp.rim, sp.rimCol), wheelR: wheelGeo(sp.R, wdR, sp.rim, sp.rimCol),
-    R: sp.R, zf: sp.zf, zr: sp.zr, L: sp.z1 - sp.z0, W: Wd * 2, wx: Wd - 0.02, xf: hull.xTop[0] - 0.012, xr: hull.xTop[1] - 0.012, wdF: sp.wd, wdR
+    R: sp.R, zf: sp.zf, zr: sp.zr, L: sp.z1 - sp.z0, W: Wd * 2, wx: Wd - 0.02, xf: hull.xTop[0] - 0.012, xr: hull.xTop[1] - 0.012, wdF: sp.wd, wdR, rim: sp.rim, rimCol: sp.rimCol, stock: sp.stripe
+  };
+  // stripe sets: laid on the bonnet, roof and boot, or along the doors
+  const stripes = {}, g = C.g, lift = 0.004;
+  geo.stripe = pat => {
+    if (!pat) return null; if (stripes[pat]) return stripes[pat];
+    const parts = [], hw = sp.sw, bands = pat === 'twin' ? [[-0.19 - hw, -0.19 + hw], [0.19 - hw, 0.19 + hw]] : pat === 'wide' ? [[-0.17, 0.17]] : pat === 'offset' ? [[0.2, 0.4], [0.44, 0.475]] : [];
+    for (const [x0, x1] of bands) {
+      const xn = x0 * x1 <= 0 ? 0 : Math.min(Math.abs(x0), Math.abs(x1));                 // the edge nearest the middle of the car
+      parts.push(T.top(x0, x1, F.z0 + 0.07, g.zc + g.sc * (xn / C.wA) * (xn / C.wA) - 0.012, lift), T.roof(x0, x1, lift));
+      const zs = g.zd - g.sd * (xn / C.wD) * (xn / C.wD) + 0.014, ze = F.z1 - 0.1; if (ze - zs > 0.14) parts.push(T.top(x0, x1, zs, ze, lift));
+    }
+    if (pat === 'side') for (const s of [-1, 1]) parts.push(T.skin(s, sp.zf + sp.R + 0.17, sp.zr - sp.R - 0.17, T.frac(0.62, 0.72), 0.0045, 2));
+    return (stripes[pat] = mergeGeos(parts));
   };
   // a lighter shell for the see-through rivals
   const strip = g => { const q = g.index ? g.toNonIndexed() : g.clone(); q.deleteAttribute('color'); return q; }, cyl = (x, z, R, w) => strip(xf(new THREE.CylinderGeometry(R, R, w, 14), x, R, z, 0, 0, Math.PI / 2));
@@ -1134,24 +1188,42 @@ const texUnder = canvasTex(64, 128, (g, w, h) => {
 const texBlob = canvasTex(64, 128, (g, w, h) => {
   g.shadowColor = 'rgba(0,0,0,0.95)'; g.shadowBlur = 12; g.shadowOffsetX = 300; g.fillStyle = '#000'; g.fillRect(16 - 300, 20, w - 32, h - 40);
 });
-// A full car for the player.
-function makeCar(key, paintCol) {
-  const G = carGeo(key), g = new THREE.Group(), body = grp(g), paint = mkPaint(paintCol);
+// A full car for the player. "look" picks the paint, rims, underglow, smoke and stripes by their place in each list.
+const _hsl = new THREE.Color();
+function makeCar(key, look) {
+  look = Object.assign(stockLook(), look);
+  const G = carGeo(key), g = new THREE.Group(), body = grp(g), paint = mkPaint(PAINTS[look.paint].col), mats = [paint];
   body.add(mesh(G.paint, paint)); if (G.accent) body.add(mesh(G.accent, MAT.accent)); if (G.glass) body.add(mesh(G.glass, MAT.glass)); body.add(mesh(G.trim, MAT.trim));
   const headM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff3d8).multiplyScalar(2.3) }), tailM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff0612).multiplyScalar(1.5) });
-  body.add(mesh(G.head, headM)); body.add(mesh(G.tail, tailM));
+  body.add(mesh(G.head, headM)); body.add(mesh(G.tail, tailM)); mats.push(headM, tailM);
+  // stripes
+  const st = STRIPES[look.stripe], sdef = look.stripe === 0 ? G.stock : st.pat ? st : null, sgeo = sdef ? G.stripe(sdef.pat) : null;
+  if (sgeo) {
+    const c = new THREE.Color(sdef.col), dark = c.r + c.g + c.b < 0.3;
+    const sm = new THREE.MeshPhysicalMaterial({ color: dark ? c : c.clone().multiplyScalar(0.5), emissive: dark ? 0x000000 : c.clone().multiplyScalar(0.16), roughness: 0.3, metalness: sdef.metal ? 0.75 : 0.2, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.8 });
+    body.add(mesh(sgeo, sm)); mats.push(sm);
+  }
   // wheels: a steering pivot (front only), a holder that sets side and camber, then the part that spins
+  const rim = look.rim ? RIMS[look.rim] : { style: G.rim, col: G.rimCol }, haloM = rim.halo ? new THREE.MeshBasicMaterial({ color: 0xffffff }) : null; if (haloM) mats.push(haloM);
+  const wF = wheelGeo(G.R, G.wdF, rim.style, rim.col), wR = wheelGeo(G.R, G.wdR, rim.style, rim.col);
   const wheels = [], mk = (front, s) => {
     const piv = grp(g, s * ((front ? G.xf : G.xr) - (front ? G.wdF : G.wdR) / 2), G.R, front ? G.zf : G.zr), hold = grp(piv);
     hold.rotation.set(0, s > 0 ? 0 : Math.PI, s * -0.035);
-    const m = mesh(front ? G.wheelF : G.wheelR, MAT.wheel); hold.add(m); wheels.push({ m, dir: s > 0 ? -1 : 1 }); return piv;
+    const m = mesh(front ? wF : wR, MAT.wheel); hold.add(m); if (haloM) m.add(mesh(haloGeo(G.R, front ? G.wdF : G.wdR), haloM)); wheels.push({ m, dir: s > 0 ? -1 : 1 }); return piv;
   };
   const fl = mk(true, -1), fr = mk(true, 1); mk(false, -1); mk(false, 1);
   const under = mesh(new THREE.PlaneGeometry(G.W + 1.8, G.L + 2.1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: texUnder, color: new THREE.Color(COL.cyan).multiplyScalar(0.55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
   under.position.y = 0.03; under.layers.set(1); under.renderOrder = 3; g.add(under);
   const blob = mesh(new THREE.PlaneGeometry(G.W + 0.9, G.L + 1.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: texBlob, transparent: true, depthWrite: false, opacity: 0.85 }));
-  blob.position.y = 0.02; blob.layers.set(1); blob.renderOrder = 2; g.add(blob);
-  return { g, body, paint, fl, fr, tailM, under, key, geo: G, spin(d) { for (const w of wheels) w.m.rotation.x += w.dir * d / G.R; }, dispose() { paint.dispose(); headM.dispose(); tailM.dispose(); under.material.dispose(); blob.material.dispose(); } };
+  blob.position.y = 0.02; blob.layers.set(1); blob.renderOrder = 2; g.add(blob); mats.push(under.material, blob.material);
+  const gl = GLOWS[look.glow], glowC = new THREE.Color(gl.col || 0xffffff), sk = SMOKES[look.smoke], smokeC = new THREE.Color(sk.col || 0xffffff);
+  return {
+    g, body, paint, fl, fr, tailM, haloM, under, key, look, geo: G,
+    glow(t) { if (gl.cycle) glowC.setHSL((t * 0.11) % 1, 1, 0.55); return glowC; },                  // the underglow colour right now
+    smoke(t) { if (sk.cycle) smokeC.setHSL((t * 0.3) % 1, 0.95, 0.62); return smokeC; }, smokeA: sk.a,
+    spin(d) { for (const w of wheels) w.m.rotation.x += w.dir * d / G.R; },
+    dispose() { for (const m of mats) m.dispose(); }
+  };
 }
 // A see-through neon rival.
 function makeGhost(key = 'kite') {
@@ -1649,11 +1721,19 @@ const SND = (() => {
 const DT = SIM.DT, TIERS = SIM.TIERS, TSHORT = ['BRONZE', 'SILVER', 'GOLD', 'PLAT', 'DIAMOND', 'LEGEND'];
 const SAVE_KEY = 'nightrun_v1';
 const save = (() => {
-  const d = { name: '', cash: 0, car: 'kite', owned: ['kite'], paint: 0, paints: [0, 1, 2], runs: {}, mute: false, tut: 0, padTut: 0, races: 0 };
+  const d = { name: '', cash: 0, car: 'kite', owned: ['kite'], paint: 0, paints: [0, 1, 2], rims: [0], glows: [0], smokes: [0], stripes: [0, 1], fit: null, runs: {}, mute: false, tut: 0, padTut: 0, races: 0 };
   try { Object.assign(d, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { /* private mode */ }
   if (!Array.isArray(d.owned)) d.owned = ['kite']; if (!d.owned.includes('kite')) d.owned.push('kite');
   if (!SIM.CARS[d.car] || !d.owned.includes(d.car)) d.car = 'kite';
   if (!Array.isArray(d.paints)) d.paints = [0, 1, 2]; if (!(d.paint >= 0 && d.paint < PAINTS.length)) d.paint = 0;
+  // each car keeps its own look; only owned items can be fitted
+  for (const L of LOOKS) { if (!Array.isArray(d[L.own])) d[L.own] = []; for (const i of L.free) if (!d[L.own].includes(i)) d[L.own].push(i); }
+  if (!d.fit || typeof d.fit !== 'object') d.fit = {};
+  for (const k of CAR_KEYS) {
+    const f = Object.assign(stockLook(), { paint: d.paint }, d.fit[k]);
+    for (const L of LOOKS) if (!(f[L.key] >= 0 && f[L.key] < L.list.length) || !d[L.own].includes(f[L.key])) f[L.key] = 0;
+    d.fit[k] = f;
+  }
   if (!d.runs || typeof d.runs !== 'object') d.runs = {};
   if (!d.name) d.name = 'RACER' + (100 + Math.floor(Math.random() * 900));
   return d;
@@ -1693,7 +1773,7 @@ const INPUT = { ptr: new Map(), kl: 0, kr: 0, kb: 0 };
 const PAD = { dir: 0, brake: false, L: false, R: false };
 
 let PL = null;
-function setPlayerCar(key, paintIdx) { if (PL) { scene.remove(PL.g); PL.dispose(); } PL = makeCar(key, PAINTS[paintIdx].col); scene.add(PL.g); }
+function setPlayerCar(key, look) { if (PL) { scene.remove(PL.g); PL.dispose(); } PL = makeCar(key, look || save.fit[key]); scene.add(PL.g); }
 const GH = [makeGhost('brick'), makeGhost('wisp'), makeGhost('halberd')]; GH.forEach(g => scene.add(g.g));
 function parkCar(key) {
   const c = G.car = SIM.newCar(RUN.T, SIM.CARS[key || save.car], SIM.LANES[1]);
@@ -1760,33 +1840,64 @@ function tickClock() {
 function goHome() {
   if (G.mode === 'chal') { G.mode = 'tier'; CHAL = null; try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ } }
   if (RUN.id !== todayId()) loadRun(todayId());
-  setPlayerCar(save.car, save.paint); parkCar(); MARKS.clear(); TRAILS.clear(); refreshHome(); setState('home'); SND.music(1); CAM.init = false;
+  setPlayerCar(save.car); parkCar(); MARKS.clear(); TRAILS.clear(); refreshHome(); setState('home'); SND.music(1); CAM.init = false;
 }
 
-// Garage
+// Garage. G.gSel is the look shown on the car. Owned items are fitted as soon as they are tapped; an item that is
+// not owned yet is only previewed until it is bought.
+const cssCol = c => '#' + new THREE.Color(c).getHexString();
+function garageCar() { G.gSel = Object.assign({}, save.fit[CAR_KEYS[G.gIdx]]); }
+function chipArt(L, it, key) {
+  const sp = CAR_SPECS[key];
+  if (L.key === 'paint') return 'background:' + cssCol(it.col);
+  if (L.key === 'rim') {
+    const r = it.style ? it : { style: sp.rim, col: sp.rimCol }, c = cssCol(r.col), n = { five: 5, six: 6, mesh: 12, dish: 5, turbine: 9 }[r.style], per = 360 / n, on = r.style === 'mesh' ? per * 0.45 : per * 0.4;
+    const ring = it.halo ? 'radial-gradient(circle,transparent 0 56%,#19e6ff 57% 66%,transparent 67%),' : '';
+    return 'background:' + ring + 'radial-gradient(circle,#0b0c10 0 ' + (r.style === 'dish' ? 26 : 14) + '%,transparent ' + (r.style === 'dish' ? 27 : 15) + '% 52%,#0b0c10 53% 62%,transparent 63%),repeating-conic-gradient(' + c + ' 0 ' + on + 'deg,#14171e ' + on + 'deg ' + per + 'deg);background-color:#0a0d14;background-size:30px 30px;background-position:center 1px;background-repeat:no-repeat';
+  }
+  if (L.key === 'glow') return 'background:' + (it.cycle ? 'linear-gradient(90deg,#ff2e2e,#ffd21a,#35ff5a,#19e6ff,#9a35ff,#ff2e2e)' : 'radial-gradient(ellipse at 50% 100%,' + cssCol(it.col) + ' 0,transparent 78%)') + ';background-color:#0a0d14';
+  if (L.key === 'smoke') return 'background:' + (it.cycle ? 'radial-gradient(circle at 30% 60%,#ff6bbd 0,transparent 45%),radial-gradient(circle at 55% 45%,#4fe9ff 0,transparent 45%),radial-gradient(circle at 75% 62%,#ffc640 0,transparent 45%)' : 'radial-gradient(circle at 50% 55%,' + cssCol(it.col) + ' 0,transparent 72%)') + ';background-color:#0a0d14';
+  const d = it.name === 'STOCK' ? sp.stripe : it.pat ? it : null, base = cssCol(PAINTS[G.gSel.paint].col);
+  if (!d) return 'background:' + base;
+  const c = cssCol(d.col), bar = (a, b2) => 'linear-gradient(90deg,transparent ' + a + '%,' + c + ' ' + a + '% ' + b2 + '%,transparent ' + b2 + '%)';
+  const art = d.pat === 'twin' ? bar(28, 42) + ',' + bar(58, 72) : d.pat === 'wide' ? bar(34, 66) : d.pat === 'offset' ? bar(56, 74) + ',' + bar(80, 85) : 'linear-gradient(0deg,transparent 22%,' + c + ' 22% 40%,transparent 40%)';
+  return 'background:' + art + ';background-color:' + base;
+}
 function garageRefresh() {
-  const key = CAR_KEYS[G.gIdx], P = SIM.CARS[key], owned = save.owned.includes(key);
+  const key = CAR_KEYS[G.gIdx], P = SIM.CARS[key], owned = save.owned.includes(key), L = LOOKS[G.gTab], sel = G.gSel[L.key], it = L.list[sel];
   $('cashG').textContent = money(save.cash); $('gName').textContent = P.name; $('gTag').textContent = P.tag;
   P.stats.forEach((v, i) => { $('st' + i).style.width = (v * 10) + '%'; });
-  $('paints').innerHTML = PAINTS.map((p, i) => '<button class="sw' + (i === G.gPaint ? ' sel' : '') + (save.paints.includes(i) ? '' : ' lock') + '" data-i="' + i + '" data-p="' + (p.price >= 1000 ? (p.price / 1000) + 'K' : p.price) + '" style="background:' + hex(p.col) + '" aria-label="' + p.name + '"></button>').join('');
-  const b = $('bCar'), pOwned = save.paints.includes(G.gPaint);
+  $('gTabs').innerHTML = LOOKS.map((l, i) => '<button class="tab' + (i === G.gTab ? ' on' : '') + '" data-i="' + i + '">' + l.label + '</button>').join('');
+  $('paints').innerHTML = L.list.map((p, i) => '<button class="sw' + (i === sel ? ' sel' : '') + (save[L.own].includes(i) ? '' : ' lock') + '" data-i="' + i + '" data-p="' + (p.price >= 1000 ? (p.price / 1000) + 'K' : p.price) + '" style="' + chipArt(L, p, key) + '" aria-label="' + p.name + '"></button>').join('');
+  $('gCap').innerHTML = '<b>' + it.name + '</b>' + (it.tip ? ' ' + it.tip : '');
+  // the first previewed item that is not owned yet, starting with the open tab
+  const want = [L].concat(LOOKS.filter(l => l !== L)).find(l => !save[l.own].includes(G.gSel[l.key])), b = $('bCar');
   b.className = 'big';
   if (!owned) { b.textContent = 'BUY ' + money(P.price); b.classList.add('buy'); if (save.cash < P.price) b.classList.add('off'); }
-  else if (!pOwned) { b.textContent = 'BUY PAINT ' + money(PAINTS[G.gPaint].price); b.classList.add('buy'); if (save.cash < PAINTS[G.gPaint].price) b.classList.add('off'); }
-  else if (key === save.car && G.gPaint === save.paint) { b.textContent = 'SELECTED'; b.classList.add('off'); }
+  else if (want) { const w = want.list[G.gSel[want.key]]; b.textContent = 'BUY ' + (want.key === 'paint' ? 'PAINT' : w.name) + ' ' + money(w.price); b.classList.add('buy'); if (save.cash < w.price) b.classList.add('off'); }
+  else if (key === save.car) { b.textContent = 'SELECTED'; b.classList.add('off'); }
   else b.textContent = 'SELECT';
-  setPlayerCar(key, G.gPaint); parkCar(key);
+  if (!PL || PL.key !== key || LOOKS.some(l => PL.look[l.key] !== G.gSel[l.key])) setPlayerCar(key, G.gSel);
+  parkCar(key);
+}
+function garagePick(i) {
+  const L = LOOKS[G.gTab], key = CAR_KEYS[G.gIdx];
+  G.gSel[L.key] = i;
+  if (save[L.own].includes(i)) { save.fit[key][L.key] = i; persist(); }      // owned: fitted straight away
+  garageRefresh();
 }
 function garageAction() {
-  const key = CAR_KEYS[G.gIdx], P = SIM.CARS[key];
+  const key = CAR_KEYS[G.gIdx], P = SIM.CARS[key], L = LOOKS[G.gTab];
+  const want = [L].concat(LOOKS.filter(l => l !== L)).find(l => !save[l.own].includes(G.gSel[l.key]));
   if (!save.owned.includes(key)) {
     if (save.cash < P.price) { SND.bad(); toast('You need ' + money(P.price - save.cash) + ' more. Win races to earn cash.'); return; }
-    save.cash -= P.price; save.owned.push(key); save.car = key; if (save.paints.includes(G.gPaint)) save.paint = G.gPaint; SND.coin(); toast(P.name + ' is yours.');
-  } else if (!save.paints.includes(G.gPaint)) {
-    const p = PAINTS[G.gPaint];
-    if (save.cash < p.price) { SND.bad(); toast('You need ' + money(p.price - save.cash) + ' more.'); return; }
-    save.cash -= p.price; save.paints.push(G.gPaint); save.paint = G.gPaint; save.car = key; SND.coin(); toast(p.name + ' paint is yours.');
-  } else { save.car = key; save.paint = G.gPaint; SND.tap(); }
+    save.cash -= P.price; save.owned.push(key); save.car = key; SND.coin(); toast(P.name + ' is yours.');
+  } else if (want) {
+    const i = G.gSel[want.key], w = want.list[i];
+    if (save.cash < w.price) { SND.bad(); toast('You need ' + money(w.price - save.cash) + ' more.'); return; }
+    save.cash -= w.price; save[want.own].push(i); save.fit[key][want.key] = i; save.car = key; SND.coin();
+    toast(want.key === 'paint' ? w.name + ' paint is yours.' : want.key === 'rim' ? w.name + ' rims are yours.' : want.key === 'glow' ? w.name + ' underglow is yours.' : want.key === 'smoke' ? w.name + ' smoke is yours.' : w.name + ' stripes are yours.');
+  } else { save.car = key; SND.tap(); }
   persist(); garageRefresh();
 }
 
@@ -1812,7 +1923,7 @@ function ghostAt(r, tick) {
 const dots = [];
 function startRace(quick) {
   audioOn(); SND.music(2);
-  if (PL.key !== save.car) setPlayerCar(save.car, save.paint);
+  if (PL.key !== save.car || LOOKS.some(L => PL.look[L.key] !== save.fit[save.car][L.key])) setPlayerCar(save.car);
   G.rivals = prepRivals(); parkCar();
   G.steer = 0; G.lastLv = 0; G.pos = G.rivals.length + 1; G.res = null; G.flash = 0; G.hints = {}; G.gapT = 0; INPUT.ptr.clear();
   MARKS.clear(); TRAILS.clear();
@@ -1939,7 +2050,9 @@ function update(dt, dtR) {
   PL.fl.rotation.y = PL.fr.rotation.y = damp(PL.fl.rotation.y, -(s === 'count' ? G.steer : c.st) * 0.42 + clamp(c.ang, -0.6, 0.6) * 0.85, 18, dt);
   if (lv > G.lastLv && racing) SND.charge(lv); G.lastLv = lv;
   G.boostFx = damp(G.boostFx, boosting ? 1 : 0, boosting ? 10 : 3.5, dt);
-  const gc = GLOW[boosting ? c.boostLv : lv], gk = boosting ? 1.5 : 0.5 + lv * 0.28;
+  // charge levels 2 and 3 keep their own colours (amber, magenta); below that the glow is the player's own colour
+  const myGlow = PL.glow(G.realT), lvCol = l => l >= 2 ? GLOW[l] : myGlow, gc = lvCol(boosting ? c.boostLv : lv), gk = boosting ? 1.5 : 0.5 + lv * 0.28;
+  if (PL.haloM) PL.haloM.color.copy(gc).multiplyScalar(1.3 + gk);
   PL.under.material.color.copy(gc).multiplyScalar(gk); glowL.color.copy(gc); glowL.intensity = 14 + gk * 16; glowL.position.set(x, 0.5, z);
   const braking = racing && G.braking && !c.done;
   PL.tailM.color.setRGB(braking ? 5 : boosting ? 3.4 : 1.5, braking ? 0.25 : boosting ? 0.5 : 0.1, 0.15);
@@ -1949,7 +2062,7 @@ function update(dt, dtR) {
   fxLight.intensity = Math.max(0, fxLight.intensity - dt * 320);
   // effects at the wheels
   const G0 = PL.geo, wpx = (lx, lz) => x + lx * ch - lz * sh, wpz = (lx, lz) => z + lx * sh + lz * ch;
-  const sliding = racing && Math.abs(c.ang) > 0.2 && c.spd > 8, sl = Math.abs(c.ang);   // smoke, marks and tire noise fade in with the angle
+  const sliding = racing && Math.abs(c.ang) > 0.2 && c.spd > 8, sl = Math.abs(c.ang), smk = PL.smoke(G.realT);   // smoke, marks and tire noise fade in with the angle
   for (let w = 0; w < 2; w++) {
     const sx = w ? 1 : -1, wx = wpx(sx * G0.wx, G0.zr), wz = wpz(sx * G0.wx, G0.zr);
     if (sliding) {
@@ -1957,20 +2070,24 @@ function update(dt, dtR) {
       if (p) MARKS.seg(p[0], 0.022, p[1], p[2], 0.022, p[3], e[0], 0.022, e[1], e[2], 0.022, e[3], 0.012, 0.012, 0.016, p[4], al, G.t);
       e[4] = al; G.mk[w] = e;
       const n = Math.floor((sl - 0.12) * c.spd * 1.1 * dt + rnd());
-      for (let k = 0; k < n; k++) SMOKE.spawn(wx + rr(-0.2, 0.2), 0.1 + rr(0, 0.2), wz + rr(-0.2, 0.2), c.vx * 0.22 + rr(-1, 1), rr(0.4, 1.5), c.vz * 0.22 + rr(-1, 1), rr(0.5, 1.0), rr(0.3, 0.5), rr(1.2, 2.2), 0.62, 0.68, 0.8, rr(0.07, 0.14), -0.04, 1.4);
+      for (let k = 0; k < n; k++) SMOKE.spawn(wx + rr(-0.2, 0.2), 0.1 + rr(0, 0.2), wz + rr(-0.2, 0.2), c.vx * 0.22 + rr(-1, 1), rr(0.4, 1.5), c.vz * 0.22 + rr(-1, 1), rr(0.5, 1.0), rr(0.3, 0.5), rr(1.2, 2.2), smk.r, smk.g, smk.b, rr(0.07, 0.14) * PL.smokeA, -0.04, 1.4);
     } else G.mk[w] = null;
     // light trails from the tail lights
     const tx = wpx(sx * G0.W * 0.33, G0.L / 2), tz = wpz(sx * G0.W * 0.33, G0.L / 2);
     if (racing && c.spd > 12) {
       const e = [tx - ch * 0.07, tz - sh * 0.07, tx + ch * 0.07, tz + sh * 0.07], p = G.tr[w], k = boosting ? 1 : sliding ? 0.45 : 0.22 * sat((c.spd - 12) / 18);
-      const col = boosting ? GLOW[c.boostLv] : null, r = col ? col.r * 2.6 : 2.4, g = col ? col.g * 2.6 : 0.12, b = col ? col.b * 2.6 : 0.2;
+      const col = boosting ? lvCol(c.boostLv) : null, r = col ? col.r * 2.6 : 2.4, g = col ? col.g * 2.6 : 0.12, b = col ? col.b * 2.6 : 0.2;
       if (p) TRAILS.seg(p[0], 0.6, p[1], p[2], 0.6, p[3], e[0], 0.6, e[1], e[2], 0.6, e[3], r, g, b, p[4], k, G.t);
       e[4] = k; G.tr[w] = e;
     } else G.tr[w] = null;
   }
   TRAILS.fade(G.t, 0.42);
+  if (s === 'garage' && G.gTab === 3) for (let w = 0; w < 2; w++) {            // a burnout, so the smoke colour can be seen
+    const sx = w ? 1 : -1, wx = wpx(sx * G0.wx, G0.zr), wz = wpz(sx * G0.wx, G0.zr);
+    if (rnd() < dt * 42) SMOKE.spawn(wx + rr(-0.15, 0.15), 0.12, wz + rr(-0.15, 0.15), sh * rr(-2.2, -0.8) + rr(-0.5, 0.5), rr(0.5, 1.4), ch * rr(0.8, 2.2) + rr(-0.5, 0.5), rr(0.9, 1.5), rr(0.3, 0.5), rr(1.3, 2.3), smk.r, smk.g, smk.b, rr(0.08, 0.15) * PL.smokeA, -0.04, 1.2);
+  }
   if (boosting && racing) {
-    const bx = wpx(0, G0.L / 2), bz = wpz(0, G0.L / 2), col = GLOW[c.boostLv];
+    const bx = wpx(0, G0.L / 2), bz = wpz(0, G0.L / 2), col = lvCol(c.boostLv);
     for (let k = 0; k < 2; k++) GLOWP.spawn(bx + rr(-0.5, 0.5), 0.4 + rr(-0.1, 0.15), bz + rr(-0.3, 0.3), c.vx * 0.55 - sh * rr(2, 6) + rr(-1, 1), rr(-0.2, 1), c.vz * 0.55 + ch * rr(2, 6) + rr(-1, 1), rr(0.18, 0.34), rr(0.4, 0.7), 0.06, col.r * 1.6, col.g * 1.6, col.b * 1.6, 0.8, 0, 2);
   }
   if (racing && c.wall > 0 && c.spd > 9 && rnd() < dt * 60) {
@@ -2017,8 +2134,13 @@ function updateCamera(dt, dtR, x, z, h) {
   // the camera is kept as an offset from the car, so it never falls behind at speed
   const c = G.car, s = G.state; let rate = 3;
   if (s === 'home' || s === 'garage' || s === 'boot') {
-    CAM.orbit += dtR; const gar = s === 'garage', a = gar ? h + Math.PI + 0.9 + CAM.orbit * 0.2 : h + Math.PI + 0.62 * Math.sin(CAM.orbit * 0.16 + 0.9), r = gar ? CAM.gr : 12;
-    tp.set(Math.sin(a) * r, gar ? CAM.gh : 3.2, -Math.cos(a) * r); tl.set(0, gar ? (CAM.lookY !== undefined ? CAM.lookY : -1.0 - sat((2.1 - H / W) / 0.35) * 0.8) : -0.75, 0); rate = 2.6;   // on short screens the car is framed higher, clear of the arrows
+    // The garage camera circles the car. The RIMS tab holds a close view of the front wheel and the SMOKE tab a view
+    // from behind; the camera swings round to them instead of cutting through the car.
+    const gar = s === 'garage', tab = gar ? G.gTab : 0, fixed = !gar ? null : tab === 1 ? h + 1.2 : tab === 3 ? h + Math.PI - 0.8 : null;
+    if (fixed === null) CAM.orbit += dtR; else CAM.orbit += SIM.wrap(fixed - (h + Math.PI + 0.9 + CAM.orbit * 0.2)) / 0.2 * (1 - Math.exp(-3.2 * dtR));
+    const a = gar ? h + Math.PI + 0.9 + CAM.orbit * 0.2 : h + Math.PI + 0.62 * Math.sin(CAM.orbit * 0.16 + 0.9), r = !gar ? 12 : tab === 1 ? 5.4 : tab === 3 ? 8.4 : CAM.gr;
+    const lookY = CAM.lookY !== undefined ? CAM.lookY : (-1.0 - sat((2.1 - H / W) / 0.35) * 0.8) * r / 9.6, fwd = tab === 1 ? 0.85 : 0;   // on short screens the car is framed higher, clear of the arrows
+    tp.set(Math.sin(a) * r, !gar ? 3.2 : tab === 1 ? 1.05 : tab === 2 ? 1.9 : tab === 3 ? 2.5 : tab === 4 ? 4.5 : CAM.gh, -Math.cos(a) * r); tl.set(Math.sin(h) * fwd, gar ? lookY : -0.75, -Math.cos(h) * fwd); rate = 2.6;
   } else if (s === 'finish' || s === 'result') {
     const th = c.spd > 2 ? Math.atan2(c.vx, -c.vz) : c.h; CAM.h += SIM.wrap(th - CAM.h) * (1 - Math.exp(-4 * dt));
     const fx = Math.sin(CAM.h), fz = -Math.cos(CAM.h);
@@ -2160,21 +2282,22 @@ press($('bRestart'), () => { if (G.state === 'race' || G.state === 'count') star
 press($('bAgain'), () => { SND.tap(); startRace(false); });
 press($('bHome'), () => { SND.tap(); goHome(); });
 press($('bShare'), () => { SND.tap(); share(); });
-press($('bGarage'), () => { SND.tap(); G.gIdx = CAR_KEYS.indexOf(save.car); G.gPaint = save.paint; garageRefresh(); setState('garage'); });
-press($('bBack'), () => { SND.tap(); setPlayerCar(save.car, save.paint); parkCar(); refreshHome(); setState('home'); });
-press($('bPrev'), () => { SND.tap(); G.gIdx = (G.gIdx + CAR_KEYS.length - 1) % CAR_KEYS.length; garageRefresh(); });
-press($('bNextCar'), () => { SND.tap(); G.gIdx = (G.gIdx + 1) % CAR_KEYS.length; garageRefresh(); });
+press($('bGarage'), () => { SND.tap(); G.gIdx = CAR_KEYS.indexOf(save.car); G.gTab = 0; garageCar(); garageRefresh(); setState('garage'); });
+press($('bBack'), () => { SND.tap(); setPlayerCar(save.car); parkCar(); refreshHome(); setState('home'); });
+press($('bPrev'), () => { SND.tap(); G.gIdx = (G.gIdx + CAR_KEYS.length - 1) % CAR_KEYS.length; garageCar(); garageRefresh(); });
+press($('bNextCar'), () => { SND.tap(); G.gIdx = (G.gIdx + 1) % CAR_KEYS.length; garageCar(); garageRefresh(); });
 press($('bCar'), garageAction);
 press($('bSound'), () => { save.mute = !save.mute; persist(); SND.setMute(save.mute); SND.music(1); refreshHome(); });
 press($('bName'), () => { const n = cleanName(window.prompt('Driver name (letters and numbers, up to 10)', save.name)); if (n) { save.name = n; persist(); refreshHome(); } });
-$('paints').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; audioOn(); SND.tap(); G.gPaint = +b.dataset.i; garageRefresh(); });
+$('paints').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; audioOn(); SND.tap(); garagePick(+b.dataset.i); });
+$('gTabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; audioOn(); SND.tap(); G.gTab = +b.dataset.i; garageRefresh(); });
 
 // ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
 try { if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('italic 800 40px "PC"'), document.fonts.load('600 20px "PC"')]), new Promise(r => setTimeout(r, 1500))]); } catch (e) { /* fall back to system fonts */ }
 persist();
-setPlayerCar(save.car, save.paint);
+setPlayerCar(save.car);
 loadRun(CHAL ? CHAL.id : todayId());
 parkCar(); resize(); refreshHome(); setState('home'); camera.fov = CAM.baseFov - 22;
 // If the HDR multisampled target is not supported on this device, fall back to a plain one.
@@ -2192,7 +2315,7 @@ $('load').style.display = 'none';
 if (DBG) {
   renderer.info.autoReset = false;
   window.__pc = {
-    G, BOT, CAM, QUAL, SND, SIM, save, INPUT, PAD, carGeo, carCache: _carGeo, showCar() { garageRefresh(); }, startRace, goHome, resize, get RUN() { return RUN; }, get CHAL() { return CHAL; },
+    G, BOT, CAM, QUAL, SND, SIM, save, INPUT, PAD, carGeo, carCache: _carGeo, garageCar, showCar() { garageRefresh(); }, startRace, goHome, resize, get RUN() { return RUN; }, get CHAL() { return CHAL; }, get PL() { return PL; },
     step(n, dt) { for (let i = 0; i < n; i++) tick(dt || 1 / 60); renderer.info.reset(); renderFrame(); },
     adv(n, dt) { for (let i = 0; i < n; i++) tick(dt || 1 / 60); return G.state; },
     until(state, max, dt) { let i = 0; while (G.state !== state && i < max) { tick(dt || 1 / 60); i++; } return i; },
