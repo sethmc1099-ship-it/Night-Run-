@@ -522,7 +522,7 @@ const SIM = (() => {
     return { x: T.X[i] + rx * lane, z: T.Z[i] + rz * lane, h, vx: 0, vz: 0, st: 0, drift: false, slip: 0, charge: 0, boostT: 0, boostLv: 0, sl0: 0, sl: 0, relT: 0, dsign: 0, ang: 0, hv: h, slide: false, idx: i, s: T.start, lat: lane, spd: 0, hit: 0, hits: 0, tick: 0, done: false, time: 0, P, driftT: 0, boosts: 0, ev: 0, wall: 0 };
   }
   const EV_BOOST = 1, EV_HIT = 2, EV_FINISH = 4, EV_DRIFT = 8;
-  const TUNE = { enter: 0.2, exit: 0.075, pk: 0.22, pu: 2.2, pm1: 0.7, pu2: 0.7, pd: 7, px: 9, pmax: 0.7, brake: 17, ts: 0.35, tsd: 0.2, guide: 1, gin: 2.8, gh: 2.2, gl: 0.12, gback: 0.7, sl1: 2.6, sl2: 5, sl1d: 4.5, sl2d: 7, din: 0.4, dout: 0.2, drel: 0.2, lv: [0.5, 1.1, 1.8], aith: 0.2, aik: 0.014, aimin: 0 };
+  const TUNE = { enter: 0.2, exit: 0.075, pk: 0.22, pu: 2.2, pm1: 0.7, pu2: 0.7, pd: 7, px: 9, pmax: 0.7, brake: 17, ts: 0.35, tsd: 0.2, guide: 1, gin: 2.8, gh: 2.2, gl: 0.12, gback: 0.7, soft: 0, amax: 0.82, asm: 20, hsm: 16, sl1: 5.5, sl2: 8, din: 0.5, dout: 0.25, drel: 0.2, lv: [0.5, 1.1, 1.8], aith: 0.2, aik: 0.014, aimin: 0 };
   // Two-pad steering: dir is -1, 0 or 1 (left side held, nothing, right side held).
   // A tap gives a small nudge; holding winds the wheel on; letting go centres it quickly.
   function padSteer(cur, dir) {
@@ -553,12 +553,12 @@ const SIM = (() => {
     const wYaw = c.st * P.turn * sf * yawK; c.h += wYaw * dt;
     let th = S > 0.6 ? Math.atan2(c.vx, -c.vz) : c.h;
     let d = wrap(c.h - th);
-    // Drift: a turn that is held, not tapped. The slide builds gradually from the moment the turn is held and eases
-    // back out when it is released (two soft stages, so it starts and stops without a jolt). c.sl runs from -1 to 1.
-    const as = Math.abs(c.st), holding = as >= 0.3 && S > 12, tgt = holding ? (c.st > 0 ? 1 : -1) : 0;
-    const up = holding && tgt * c.sl0 >= 0;                         // building the slide, as opposed to letting it go
-    c.sl0 += (tgt - c.sl0) * (1 - Math.exp(-(up ? TUNE.sl1 / P.dh : TUNE.sl1d) * dt));
-    c.sl += (c.sl0 - c.sl) * (1 - Math.exp(-(up ? TUNE.sl2 : TUNE.sl2d) * dt));
+    // Drift: the tail slides out in proportion to how hard the car is being turned, from the first moment of the
+    // turn, and comes back the same way (two soft stages, so it never jolts). c.sl runs from -1 to 1. Past a
+    // threshold it counts as a drift and charges boost.
+    const as = Math.abs(c.st), holding = as >= 0.3 && S > 12, tgt = S > 12 ? clampN(c.st / TUNE.pmax, -1, 1) : 0;
+    c.sl0 += (tgt - c.sl0) * (1 - Math.exp(-TUNE.sl1 / P.dh * dt));
+    c.sl += (c.sl0 - c.sl) * (1 - Math.exp(-TUNE.sl2 * dt));
     const sa = Math.abs(c.sl); c.relT = holding ? 0 : c.relT + dt;
     if (!c.drift && sa > TUNE.din && S > 12) { c.drift = true; c.dsign = c.sl > 0 ? 1 : -1; c.ev |= EV_DRIFT; }
     else if (c.drift && (c.relT > TUNE.drel || sa < TUNE.dout || S < 8 || c.sl * c.dsign < 0)) {
@@ -569,9 +569,8 @@ const SIM = (() => {
       c.charge = 0;
     }
     if (Math.abs(d) > 1.2) c.h -= d * 2.4 * dt;                     // catch a spin
-    // separate from the showy drift: when the car is truly sliding, the tyres bite less (this also calms wild left-right sawing)
-    if (!c.slide && Math.abs(d) > TUNE.enter && S > 13) c.slide = true; else if (c.slide && (Math.abs(d) < TUNE.exit || S < 8)) c.slide = false;
-    const k = c.slide ? P.gripDrift : P.grip;
+    // Grip never lets go all at once. It only softens, gradually, the further the car is really sideways.
+    const k = P.grip - (P.grip - P.gripDrift) * TUNE.soft * clampN((Math.abs(d) - 0.2) / 0.5, 0, 1);
     th += d * (1 - Math.exp(-k * dt));
     d = wrap(c.h - th); c.slip = d;
     const boosting = c.boostT > 0; if (boosting) c.boostT -= dt;
@@ -588,7 +587,9 @@ const SIM = (() => {
     // boost charges while the car is really cornering in a drift (weaving down a straight earns next to nothing)
     if (c.drift) { c.driftT += dt; c.charge += dt * P.charge * (0.7 + 0.5 * as) * Math.min(1.15, S / 30) * clampN(Math.abs(wYaw) / 0.55, 0.12, 1); }
     // the angle the car is shown at: small when gripping, thrown wide when drifting
-    c.ang = c.sl * (0.2 + P.slide) * Math.min(1, S / 18) + d;
+    // (the small real slip is added in, capped, and the whole thing is smoothed once more so taps never twitch the body)
+    const angRaw = clampN(c.sl * (0.2 + P.slide) * Math.min(1, S / 18) + clampN(d, -0.2, 0.2), -TUNE.amax, TUNE.amax);
+    c.ang += (angRaw - c.ang) * (1 - Math.exp(-TUNE.asm * dt));
     if (c.wall > 0) c.wall -= dt;
     // track position and walls
     const i = c.idx = locate(T, c.x, c.z, c.idx), hh = T.H[i], fx = Math.sin(hh), fz = -Math.cos(hh), rx = Math.cos(hh), rz = Math.sin(hh);
@@ -612,7 +613,8 @@ const SIM = (() => {
       if (rel > 0.14) c.h = hh + sg * (0.14 + (rel - 0.14) * Math.exp(-14 * dt));
       else c.h += wrap(hh - c.h) * Math.min(1, 3 * dt);
     }
-    c.hv = (c.spd > 2 ? Math.atan2(c.vx, -c.vz) : c.h) + c.ang;
+    // the heading the car is drawn at: direction of travel plus the slide, eased so a wall touch cannot snap it round
+    c.hv += wrap((c.spd > 2 ? Math.atan2(c.vx, -c.vz) : c.h) + c.ang - c.hv) * (1 - Math.exp(-TUNE.hsm * dt));
     if (!c.done && c.s >= T.finish) {
       c.done = true; c.ev |= EV_FINISH;
       const frac = (c.s - T.finish) / Math.max(1e-6, c.s - ps);
