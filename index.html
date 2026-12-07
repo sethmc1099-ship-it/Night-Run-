@@ -64,7 +64,7 @@ button{font-family:inherit;color:#fff;touch-action:none;border:0;background:none
 #tutor div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:15px;letter-spacing:.12em;line-height:1.5;background:rgba(5,8,16,.5);border:1.5px dashed rgba(255,255,255,.35);margin:0 6px;border-radius:18px;text-shadow:0 1px 0 #000}
 #tutor div b{font-style:italic;font-weight:800;font-size:21px;letter-spacing:.04em}
 #tutor div:first-child b{color:var(--cy)}#tutor div:last-of-type b{color:var(--mg)}
-#tutor p{position:absolute;left:0;right:0;bottom:-34px;text-align:center;font-size:14px;letter-spacing:.14em;text-shadow:0 1px 0 #000}
+#tutor p{position:absolute;left:0;right:0;top:100%;margin-top:10px;text-align:center;font-size:13px;line-height:1.7;letter-spacing:.13em;text-shadow:0 1px 0 #000}
 
 /* ---------- menus ---------- */
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;pointer-events:none}
@@ -151,7 +151,7 @@ button{font-family:inherit;color:#fff;touch-action:none;border:0;background:none
   <div id="gap">+0.00</div>
   <button id="bRestart" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
   <div id="prog"><b></b></div>
-  <div id="tutor"><div><b>HOLD THIS SIDE</b>TO TURN LEFT</div><div><b>HOLD THIS SIDE</b>TO TURN RIGHT</div><p>HOLD BOTH SIDES TO SLOW DOWN</p></div>
+  <div id="tutor"><div><b>HOLD THIS SIDE</b>TO TURN LEFT</div><div><b>HOLD THIS SIDE</b>TO TURN RIGHT</div><p>KEEP HOLDING THROUGH A BEND TO DRIFT<br>HOLD BOTH SIDES TO SLOW DOWN</p></div>
   <div id="msg">3</div>
   <div id="hint"><span></span></div>
   <div id="bottom">
@@ -449,10 +449,10 @@ const SIM = (() => {
 
   // Car setups. Units: metres, seconds, radians.
   const CARS = {
-    kite: { name: 'KITE', tag: 'Balanced starter.', price: 0, top: 35.5, accel: 12.5, grip: 6.6, gripDrift: 2.65, turn: 2.3, scrub: 0.5, charge: 1.0, boostTop: 1.2, boostAcc: 9, stats: [5, 6, 5, 5] },
-    brick: { name: 'BRICK', tag: 'Grips hard. Slides less.', price: 2500, top: 37.0, accel: 14.4, grip: 7.0, gripDrift: 3.15, turn: 2.3, scrub: 0.52, charge: 0.9, boostTop: 1.18, boostAcc: 9, stats: [6, 9, 3, 4] },
-    wisp: { name: 'WISP', tag: 'Slides easily. Big boosts.', price: 6000, top: 36.0, accel: 13.5, grip: 5.6, gripDrift: 2.3, turn: 2.4, scrub: 0.46, charge: 1.45, boostTop: 1.23, boostAcc: 11, stats: [6, 4, 9, 9] },
-    halberd: { name: 'HALBERD', tag: 'The fastest car. Hard to hold.', price: 12000, top: 40.5, accel: 16.5, grip: 6.4, gripDrift: 2.7, turn: 2.45, scrub: 0.5, charge: 1.1, boostTop: 1.22, boostAcc: 10, stats: [10, 6, 6, 7] }
+    kite: { name: 'KITE', tag: 'Balanced starter.', price: 0, top: 35.5, accel: 12.5, grip: 6.6, gripDrift: 2.65, turn: 2.3, scrub: 0.5, charge: 1.0, boostTop: 1.2, boostAcc: 9, dh: 1, slide: 0.42, tsk: 1, stats: [5, 6, 5, 5] },
+    brick: { name: 'BRICK', tag: 'Grips hard. Slides less.', price: 2500, top: 37.0, accel: 14.4, grip: 7.0, gripDrift: 3.15, turn: 2.3, scrub: 0.52, charge: 0.9, boostTop: 1.18, boostAcc: 9, dh: 1.3, slide: 0.3, tsk: 0.88, stats: [6, 9, 3, 4] },
+    wisp: { name: 'WISP', tag: 'Slides easily. Big boosts.', price: 6000, top: 36.5, accel: 13.5, grip: 5.6, gripDrift: 2.3, turn: 2.4, scrub: 0.46, charge: 1.6, boostTop: 1.28, boostAcc: 11, dh: 0.7, slide: 0.55, tsk: 1, stats: [6, 4, 9, 9] },
+    halberd: { name: 'HALBERD', tag: 'The fastest car. Hard to hold.', price: 12000, top: 40.5, accel: 16.5, grip: 6.4, gripDrift: 2.7, turn: 2.45, scrub: 0.5, charge: 1.1, boostTop: 1.22, boostAcc: 10, dh: 0.9, slide: 0.46, tsk: 0.9, stats: [10, 6, 6, 7] }
   };
   const RIVAL_CAR = Object.assign({}, CARS.kite);
 
@@ -519,10 +519,10 @@ const SIM = (() => {
   // ---- Car -------------------------------------------------------------------
   function newCar(T, P, lane) {
     const i = Math.round(T.start / STEP), h = T.H[i], rx = Math.cos(h), rz = Math.sin(h);
-    return { x: T.X[i] + rx * lane, z: T.Z[i] + rz * lane, h, vx: 0, vz: 0, st: 0, drift: false, slip: 0, charge: 0, boostT: 0, boostLv: 0, idx: i, s: T.start, lat: lane, spd: 0, hit: 0, hits: 0, tick: 0, done: false, time: 0, P, driftT: 0, boosts: 0, ev: 0, wall: 0 };
+    return { x: T.X[i] + rx * lane, z: T.Z[i] + rz * lane, h, vx: 0, vz: 0, st: 0, drift: false, slip: 0, charge: 0, boostT: 0, boostLv: 0, holdT: 0, relT: 0, dsign: 0, ang: 0, hv: h, slide: false, idx: i, s: T.start, lat: lane, spd: 0, hit: 0, hits: 0, tick: 0, done: false, time: 0, P, driftT: 0, boosts: 0, ev: 0, wall: 0 };
   }
   const EV_BOOST = 1, EV_HIT = 2, EV_FINISH = 4, EV_DRIFT = 8;
-  const TUNE = { enter: 0.2, exit: 0.075, pk: 0.22, pu: 2.2, pm1: 0.7, pu2: 0.7, pd: 7, px: 9, pmax: 0.7, brake: 17, ts: 0.35 };
+  const TUNE = { enter: 0.2, exit: 0.075, pk: 0.22, pu: 2.2, pm1: 0.7, pu2: 0.7, pd: 7, px: 9, pmax: 0.7, brake: 17, ts: 0.35, tsd: 0.2, guide: 1, gin: 2.8, gh: 2.2, gl: 0.12, gback: 0.7, dst: 0.55, dhold: 0.2, drel: 0.28, lv: [0.55, 1.15, 1.85], aith: 0.2, aik: 0.014, aimin: 0 };
   // Two-pad steering: dir is -1, 0 or 1 (left side held, nothing, right side held).
   // A tap gives a small nudge; holding winds the wheel on; letting go centres it quickly.
   function padSteer(cur, dir) {
@@ -533,23 +533,42 @@ const SIM = (() => {
     let a = Math.max(Math.abs(cur), t.pk); a += (a < t.pm1 ? t.pu : t.pu2) * dt;
     return dir * Math.min(t.pmax, a);
   }
+  const chargeLevel = ch => ch >= TUNE.lv[2] ? 3 : ch >= TUNE.lv[1] ? 2 : ch >= TUNE.lv[0] ? 1 : 0;
   function stepCar(c, steer, T, brake) {
     const P = c.P, dt = DT; c.ev = 0; c.tick++;
     c.st += (clampN(steer, -1, 1) - c.st) * (1 - Math.exp(-16 * dt));
     let S = Math.hypot(c.vx, c.vz);
     const sf = Math.min(1, S / 9) * (1 - 0.24 * Math.min(1, S / 40));
-    c.h += c.st * P.turn * sf * dt;
+    // Wall guard: steering toward a wall never turns the car harder than it takes to settle on a line just inside
+    // that wall. Holding a side through a bend follows the bend; holding it on a straight slides over and stops
+    // short of the wall. A car going too fast for a bend still runs wide: speed is the player's job.
+    let yawK = 1;
+    if (TUNE.guide && c.st !== 0) {
+      const sg = c.st > 0 ? 1 : -1, j = Math.min(T.N - 1, c.idx + 1 + Math.round(S * 0.12 / STEP));
+      const thNow = S > 0.6 ? Math.atan2(c.vx, -c.vz) : c.h;
+      const eH = wrap(T.H[j] - thNow) * sg, eL = (sg * (T.half - TUNE.gin) - c.lat) * sg;
+      const wNeed = S * T.KS[j] * sg + TUNE.gh * eH + TUNE.gl * eL, wAsk = Math.abs(c.st) * P.turn * sf;
+      if (wAsk > wNeed) yawK = Math.max(-TUNE.gback, wNeed / Math.max(wAsk, 1e-3));   // may ease the nose back off the wall a little
+    }
+    const wYaw = c.st * P.turn * sf * yawK; c.h += wYaw * dt;
     let th = S > 0.6 ? Math.atan2(c.vx, -c.vz) : c.h;
     let d = wrap(c.h - th);
-    if (!c.drift && Math.abs(d) > TUNE.enter && S > 13) { c.drift = true; c.ev |= EV_DRIFT; }
-    else if (c.drift && (Math.abs(d) < TUNE.exit || S < 8)) {
-      c.drift = false;
-      const lv = c.charge >= 1.55 ? 3 : c.charge >= 0.9 ? 2 : c.charge >= 0.38 ? 1 : 0;
+    // Drift: a turn that is held, not tapped. The car keeps a crisp line; the tail swings out for show (see c.ang).
+    const as = Math.abs(c.st);
+    if (as >= TUNE.dst && S > 14) c.holdT += dt; else if (as < 0.3) c.holdT = 0;
+    if (as >= 0.3) c.relT = 0; else c.relT += dt;
+    if (!c.drift && c.holdT >= TUNE.dhold * P.dh && S > 14) { c.drift = true; c.dsign = c.st > 0 ? 1 : -1; c.ev |= EV_DRIFT; }
+    else if (c.drift && (c.relT > TUNE.drel || S < 8 || c.st * c.dsign < -0.12)) {
+      // leaving the drift fires whatever boost was charged (a stall gets nothing)
+      const lv = S < 8 ? 0 : chargeLevel(c.charge);
+      c.drift = false; c.holdT = 0;
       if (lv) { c.boostT = [0, 0.75, 1.25, 1.9][lv]; c.boostLv = lv; c.boosts++; c.ev |= EV_BOOST; }
       c.charge = 0;
     }
     if (Math.abs(d) > 1.2) c.h -= d * 2.4 * dt;                     // catch a spin
-    const k = c.drift ? P.gripDrift : P.grip;
+    // separate from the showy drift: when the car is truly sliding, the tyres bite less (this also calms wild left-right sawing)
+    if (!c.slide && Math.abs(d) > TUNE.enter && S > 13) c.slide = true; else if (c.slide && (Math.abs(d) < TUNE.exit || S < 8)) c.slide = false;
+    const k = c.slide ? P.gripDrift : P.grip;
     th += d * (1 - Math.exp(-k * dt));
     d = wrap(c.h - th); c.slip = d;
     const boosting = c.boostT > 0; if (boosting) c.boostT -= dt;
@@ -557,11 +576,15 @@ const SIM = (() => {
     let acc = S < top ? P.accel * (1 - S / top) * (S < 10 ? 1.5 : 1) + (boosting ? P.boostAcc : 0) : -(S - top) * 1.3;
     if (brake) acc = S > 9 ? -TUNE.brake : S < 8 ? 3 : 0;            // both pads held: slow down, but never to a stop
     // turning costs speed, sliding costs speed: whichever is larger (so a held turn slows and tightens by itself)
-    acc -= Math.max(P.scrub * Math.abs(Math.sin(d)), TUNE.ts * Math.abs(c.st)) * S + (c.wall > 0 && S > 10 ? 6 : 0);
+    acc -= Math.max(P.scrub * Math.abs(Math.sin(d)), (c.drift ? TUNE.tsd : TUNE.ts) * P.tsk * as) * S + (c.wall > 0 && S > 10 ? 6 : 0);   // a car that is truly sideways sheds speed fast
     S = Math.max(0, S + acc * dt);
     c.vx = Math.sin(th) * S; c.vz = -Math.cos(th) * S;
     c.x += c.vx * dt; c.z += c.vz * dt; c.spd = S;
-    if (c.drift) { const a = Math.abs(d); c.driftT += dt; if (a > 0.17) c.charge += dt * P.charge * (0.55 + 0.75 * Math.min(1, (a - 0.17) / 0.4)) * Math.min(1.15, S / 30); }
+    // boost charges while the car is really cornering in a drift (weaving down a straight earns next to nothing)
+    if (c.drift) { c.driftT += dt; c.charge += dt * P.charge * (0.7 + 0.5 * as) * Math.min(1.15, S / 30) * clampN(Math.abs(wYaw) / 0.55, 0.12, 1); }
+    // the angle the car is shown at: small when gripping, thrown wide when drifting
+    const want = c.drift ? c.dsign * (0.26 + P.slide * Math.min(1, as / 0.7)) * Math.min(1, S / 18) + d : d;
+    c.ang += (want - c.ang) * (1 - Math.exp(-(c.drift ? 6.5 : 9) * dt));
     if (c.wall > 0) c.wall -= dt;
     // track position and walls
     const i = c.idx = locate(T, c.x, c.z, c.idx), hh = T.H[i], fx = Math.sin(hh), fz = -Math.cos(hh), rx = Math.cos(hh), rz = Math.sin(hh);
@@ -585,6 +608,7 @@ const SIM = (() => {
       if (rel > 0.14) c.h = hh + sg * (0.14 + (rel - 0.14) * Math.exp(-14 * dt));
       else c.h += wrap(hh - c.h) * Math.min(1, 3 * dt);
     }
+    c.hv = (c.spd > 2 ? Math.atan2(c.vx, -c.vz) : c.h) + c.ang;
     if (!c.done && c.s >= T.finish) {
       c.done = true; c.ev |= EV_FINISH;
       const frac = (c.s - T.finish) / Math.max(1e-6, c.s - ps);
@@ -618,13 +642,22 @@ const SIM = (() => {
   function runAI(T, P, skill, pace, lane) {
     const c = newCar(T, aiCar(P, pace), lane || 0), g = [];
     let n = 0;
+    // Rivals use the same two pads as the player. In a corner they commit to the turn for a moment, the way a person
+    // does, so they drift and earn boosts as well.
+    let st = 0, last = 0, minT = 0; const pad = s => {
+      const k = T.KS[Math.min(T.N - 1, c.idx + 3)], sg = k > 0 ? 1 : -1, inC = Math.abs(k) > TUNE.aik;
+      let dir = s > TUNE.aith ? 1 : s < -TUNE.aith ? -1 : 0;
+      if (minT > 0) { minT -= DT; if (s * last > -0.3) dir = last; else minT = 0; }
+      else if (dir !== 0 && dir !== last && inC && dir === sg && c.spd > 16) minT = TUNE.aimin;
+      last = dir; return (st = padSteer(st, dir));
+    };
     while (!c.done && n < 120 * 150) {
-      stepCar(c, aiSteer(c, T, skill, n * DT), T);
-      if (n % 4 === 0) g.push(c.x, c.z, c.h, c.slip, c.s);
+      stepCar(c, pad(aiSteer(c, T, skill, n * DT)), T);
+      if (n % 4 === 0) g.push(c.x, c.z, c.hv, c.ang, c.s);
       n++;
     }
     const endTick = n;
-    for (let k = 0; k < 120 * 3; k++) { stepCar(c, aiSteer(c, T, skill, (n + k) * DT) * 0.6, T); c.P.top *= 0.992; if (k % 4 === 0) g.push(c.x, c.z, c.h, c.slip, c.s); }
+    for (let k = 0; k < 120 * 3; k++) { stepCar(c, pad(aiSteer(c, T, skill, (n + k) * DT)), T); c.P.top *= 0.992; if (k % 4 === 0) g.push(c.x, c.z, c.hv, c.ang, c.s); }
     return { time: c.done ? c.time : 999, hits: c.hits, boosts: c.boosts, driftT: c.driftT, ghost: new Float32Array(g), ticks: endTick };
   }
   // find the pace that produces a given finish time (rival tiers and "beat my time" links)
@@ -640,8 +673,8 @@ const SIM = (() => {
     return best.time;
   }
   const TIERS = [
-    { id: 'BRONZE', mul: 1.66, skill: 0.2, col: 0xd08a45 }, { id: 'SILVER', mul: 1.42, skill: 0.36, col: 0xc9d4e4 }, { id: 'GOLD', mul: 1.3, skill: 0.52, col: 0xffc83a },
-    { id: 'PLATINUM', mul: 1.21, skill: 0.68, col: 0x6ff5e2 }, { id: 'DIAMOND', mul: 1.13, skill: 0.84, col: 0x6db6ff }, { id: 'LEGEND', mul: 1.06, skill: 0.96, col: 0xff55d6 }
+    { id: 'BRONZE', mul: 1.36, skill: 0.2, col: 0xd08a45 }, { id: 'SILVER', mul: 1.25, skill: 0.36, col: 0xc9d4e4 }, { id: 'GOLD', mul: 1.17, skill: 0.52, col: 0xffc83a },
+    { id: 'PLATINUM', mul: 1.11, skill: 0.68, col: 0x6ff5e2 }, { id: 'DIAMOND', mul: 1.06, skill: 0.84, col: 0x6db6ff }, { id: 'LEGEND', mul: 1.02, skill: 0.96, col: 0xff55d6 }
   ];
   const LANES = [-3.6, -1.2, 1.2, 3.6];
   function tierRivals(T, bench, tier) {
@@ -656,7 +689,7 @@ const SIM = (() => {
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (g[m * 5 + 4] < s) lo = m; else hi = m; }
     const a = g[lo * 5 + 4], b = g[hi * 5 + 4]; return (lo + (b > a ? (s - a) / (b - a) : 0)) * 4 * DT;
   }
-  return { DT, HALF, STEP, TUNE, CARS, RIVAL_CAR, TIERS, LANES, wrap, rng, genTrack, locate, newCar, stepCar, padSteer, aiSteer, aiCar, runAI, paceFor, benchmark, tierRivals, ghostTimeAt, EV_BOOST, EV_HIT, EV_FINISH, EV_DRIFT };
+  return { DT, HALF, STEP, TUNE, CARS, RIVAL_CAR, TIERS, LANES, wrap, rng, genTrack, locate, newCar, stepCar, padSteer, aiSteer, aiCar, runAI, paceFor, benchmark, tierRivals, ghostTimeAt, chargeLevel, EV_BOOST, EV_HIT, EV_FINISH, EV_DRIFT };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SIM;
 
@@ -1299,7 +1332,7 @@ function setPlayerCar(key, paintIdx) { if (PL) { scene.remove(PL.g); PL.dispose(
 const GH = [makeGhost(), makeGhost(), makeGhost()]; GH.forEach(g => scene.add(g.g));
 function parkCar(key) {
   const c = G.car = SIM.newCar(RUN.T, SIM.CARS[key || save.car], SIM.LANES[1]);
-  G.px = c.x; G.pz = c.z; G.ph = c.h; G.a = 1; G.tick = 0; G.fin = false; G.boostFx = 0;
+  G.px = c.x; G.pz = c.z; G.ph = c.hv; G.a = 1; G.tick = 0; G.fin = false; G.boostFx = 0;
   GH.forEach(g => { g.g.visible = false; }); G.mk = [null, null]; G.tr = [null, null];
 }
 
@@ -1488,7 +1521,7 @@ function share() {
 }
 
 function raceTick() {
-  const c = G.car, T = RUN.T; G.px = c.x; G.pz = c.z; G.ph = c.h;
+  const c = G.car, T = RUN.T; G.px = c.x; G.pz = c.z; G.ph = c.hv;
   let st, br = false;
   if (BOT.on && !BOT.pad) st = SIM.aiSteer(c, T, BOT.skill, G.tick * DT);
   else {
@@ -1533,12 +1566,12 @@ function update(dt, dtR) {
   else { G.steer = 0; PAD.L = PAD.R = PAD.brake = false; PAD.dir = 0; }
   const racing = G.state === 'race' || G.state === 'finish';
   // player car
-  const a = G.a, x = cur.x = lerp(G.px, c.x, a), z = cur.z = lerp(G.pz, c.z, a), h = cur.h = G.ph + SIM.wrap(c.h - G.ph) * a;
-  const ch = Math.cos(h), sh = Math.sin(h), boosting = c.boostT > 0, lv = c.charge >= 1.55 ? 3 : c.charge >= 0.9 ? 2 : c.charge >= 0.38 ? 1 : 0;
+  const a = G.a, x = cur.x = lerp(G.px, c.x, a), z = cur.z = lerp(G.pz, c.z, a), h = cur.h = G.ph + SIM.wrap(c.hv - G.ph) * a;
+  const ch = Math.cos(h), sh = Math.sin(h), boosting = c.boostT > 0, lv = c.drift ? SIM.chargeLevel(c.charge) : 0;
   PL.g.position.set(x, 0, z); PL.g.rotation.y = -h;
-  PL.body.rotation.z = damp(PL.body.rotation.z, clamp(c.slip * 0.2 + c.st * 0.035 * Math.min(1, c.spd / 20), -0.15, 0.15), 10, dt);
+  PL.body.rotation.z = damp(PL.body.rotation.z, clamp(c.ang * 0.2 + c.st * 0.035 * Math.min(1, c.spd / 20), -0.15, 0.15), 10, dt);
   PL.body.rotation.x = damp(PL.body.rotation.x, boosting ? 0.035 : 0, 8, dt);
-  PL.fl.rotation.y = PL.fr.rotation.y = damp(PL.fl.rotation.y, -(s === 'count' ? G.steer : c.st) * 0.42 + clamp(c.slip, -0.5, 0.5) * 0.8, 18, dt);
+  PL.fl.rotation.y = PL.fr.rotation.y = damp(PL.fl.rotation.y, -(s === 'count' ? G.steer : c.st) * 0.42 + clamp(c.ang, -0.6, 0.6) * 0.85, 18, dt);
   if (lv > G.lastLv && racing) SND.charge(lv); G.lastLv = lv;
   G.boostFx = damp(G.boostFx, boosting ? 1 : 0, boosting ? 10 : 3.5, dt);
   const gc = GLOW[boosting ? c.boostLv : lv], gk = boosting ? 1.5 : 0.5 + lv * 0.28;
@@ -1551,14 +1584,14 @@ function update(dt, dtR) {
   fxLight.intensity = Math.max(0, fxLight.intensity - dt * 320);
   // effects at the wheels
   const G0 = PL.geo, wpx = (lx, lz) => x + lx * ch - lz * sh, wpz = (lx, lz) => z + lx * sh + lz * ch;
-  const sliding = racing && c.drift && Math.abs(c.slip) > 0.2 && c.spd > 8, sl = Math.abs(c.slip);
+  const sliding = racing && c.drift && Math.abs(c.ang) > 0.2 && c.spd > 8, sl = Math.abs(c.ang);
   for (let w = 0; w < 2; w++) {
     const sx = w ? 1 : -1, wx = wpx(sx * G0.wx, G0.zr), wz = wpz(sx * G0.wx, G0.zr);
     if (sliding) {
       const e = [wx - ch * 0.14, wz - sh * 0.14, wx + ch * 0.14, wz + sh * 0.14], p = G.mk[w], al = sat((sl - 0.18) * 2.2) * 0.62;
       if (p) MARKS.seg(p[0], 0.022, p[1], p[2], 0.022, p[3], e[0], 0.022, e[1], e[2], 0.022, e[3], 0.012, 0.012, 0.016, p[4], al, G.t);
       e[4] = al; G.mk[w] = e;
-      const n = Math.floor((sl - 0.12) * c.spd * 1.5 * dt + rnd());
+      const n = Math.floor((sl - 0.12) * c.spd * 1.1 * dt + rnd());
       for (let k = 0; k < n; k++) SMOKE.spawn(wx + rr(-0.2, 0.2), 0.1 + rr(0, 0.2), wz + rr(-0.2, 0.2), c.vx * 0.22 + rr(-1, 1), rr(0.4, 1.5), c.vz * 0.22 + rr(-1, 1), rr(0.5, 1.0), rr(0.3, 0.5), rr(1.2, 2.2), 0.62, 0.68, 0.8, rr(0.07, 0.14), -0.04, 1.4);
     } else G.mk[w] = null;
     // light trails from the tail lights
@@ -1591,9 +1624,14 @@ function update(dt, dtR) {
   if (racing && !G.fin) G.pos = ahead + 1;
   // hints tied to what is happening on the road
   if (G.state === 'race' && save.padTut < 2) {
-    if (c.s > T.start + 6) hint('steer', 'Hold the left or right side to turn.', 4);
-    if (!G.hints.brake && c.s > T.start + 50 && G.hintT <= 0) { let k = 0; for (let j = 12; j < 34; j++) k = Math.max(k, Math.abs(T.KS[Math.min(T.N - 1, c.idx + j)])); if (k > 0.026) hint('brake', 'Hold both sides to slow down.', 3.4); }
-    if (c.drift && c.charge > 0.6) hint('fire', 'Let go to fire the boost.', 3.4); else if (c.drift && c.charge > 0.15 && G.hints.brake) hint('charge', 'Drifting charges your boost.', 3);
+    if (c.s > T.start + 6) hint('steer', 'Hold the left or right side to turn.', 3.6);
+    if (c.drift && c.charge >= SIM.TUNE.lv[0]) hint('fire', 'Let go to fire the boost.', 3.2);
+    else if (c.drift && c.charge > 0.15) hint('charge', 'Drifting charges your boost.', 3);
+    else if (G.hintT <= 0 && c.s > T.start + 40) {
+      let k = 0; for (let j = 8; j < 30; j++) k = Math.max(k, Math.abs(T.KS[Math.min(T.N - 1, c.idx + j)]));
+      if (k > 0.018 && !G.hints.drift) hint('drift', 'Keep holding through a bend to drift.', 3.4);
+      else if (k > 0.03 && c.spd > 27 && G.hints.drift) hint('brake', 'Hold both sides to slow down.', 3.2);
+    }
   }
   if (G.hintT > 0) { G.hintT -= dtR; if (G.hintT <= 0) $('hint').style.opacity = 0; }
   SPARKS.update(dt); SMOKE.update(dt); GLOWP.update(dt);
@@ -1605,7 +1643,7 @@ function update(dt, dtR) {
     if (G.state === 'count') rpm = 0.3 + 0.22 * Math.sin(G.t * 9) * Math.sin(G.t * 2.3) + 0.1;
     else if (!racing) rpm = 0.1;
     SND.engine(clamp(rpm + (boosting ? 0.08 : 0) + (sliding ? Math.min(0.14, sl * 0.25) : 0) - (braking ? 0.12 : 0), 0, 1.2), racing || G.state === 'count' ? 0.125 : G.state === 'result' ? 0 : 0.04);
-    SND.screech(sliding ? sat((sl - 0.18) * 1.6) * 0.17 * sat(c.spd / 22) : braking && c.spd > 12 ? 0.05 : 0); SND.wind(racing ? sat(c.spd / 42) : 0); SND.jet(racing ? G.boostFx : 0);
+    SND.screech(sliding ? sat((sl - 0.18) * 1.5) * 0.16 * sat(c.spd / 22) : braking && c.spd > 12 ? 0.05 : 0); SND.wind(racing ? sat(c.spd / 42) : 0); SND.jet(racing ? G.boostFx : 0);
     SND.update();
   }
   updateCamera(dt, dtR, x, z, h); updateHud(dtR);
@@ -1621,7 +1659,7 @@ function updateCamera(dt, dtR, x, z, h) {
     const fx = Math.sin(CAM.h), fz = -Math.cos(CAM.h);
     tp.set(fx * 12 - fz * 6.5, 3.2, fz * 12 + fx * 6.5); tl.set(0, 0.2, 0); rate = 2.4;
   } else {
-    const th = c.spd > 2 ? Math.atan2(c.vx, -c.vz) : c.h, want = th + SIM.wrap(c.h - th) * 0.4;
+    const th = c.spd > 2 ? Math.atan2(c.vx, -c.vz) : c.h, want = th + c.ang * 0.22;
     CAM.h += SIM.wrap(want - CAM.h) * (1 - Math.exp(-6 * dt));
     const fx = Math.sin(CAM.h), fz = -Math.cos(CAM.h), back = CAM.back + G.boostFx * 1.6 + sat(c.spd / 40) * 1.2;
     tp.set(-fx * back, CAM.up, -fz * back); tl.set(fx * CAM.ahead, 0.3, fz * CAM.ahead);
@@ -1647,7 +1685,8 @@ function updateHud(dtR) {
   setD(0, Math.floor(cs / 6000) % 10); setD(1, Math.floor(sec / 10)); setD(2, sec % 10); setD(3, Math.floor(hh / 10)); setD(4, hh % 10);
   G.spdT -= dtR; if (G.spdT <= 0) { G.spdT = 0.08; const v = Math.round(c.spd * 4); if (v !== lastSpd) { lastSpd = v; $('speed').firstChild.nodeValue = v; } }
   const ch = c.charge, bt = c.boostT > 0;
-  pips[0].style.width = (bt ? 100 : sat(ch / 0.38) * 100) + '%'; pips[1].style.width = (bt ? (c.boostLv > 1 ? 100 : 0) : sat((ch - 0.38) / 0.52) * 100) + '%'; pips[2].style.width = (bt ? (c.boostLv > 2 ? 100 : 0) : sat((ch - 0.9) / 0.65) * 100) + '%';
+  const LV = SIM.TUNE.lv;
+  pips[0].style.width = (bt ? 100 : sat(ch / LV[0]) * 100) + '%'; pips[1].style.width = (bt ? (c.boostLv > 1 ? 100 : 0) : sat((ch - LV[0]) / (LV[1] - LV[0])) * 100) + '%'; pips[2].style.width = (bt ? (c.boostLv > 2 ? 100 : 0) : sat((ch - LV[1]) / (LV[2] - LV[1])) * 100) + '%';
   if (G.pos !== lastPos) { lastPos = G.pos; $('pos').innerHTML = G.pos + '<sup>' + ord(G.pos) + '</sup>'; $('pos').className = G.pos === 1 ? 'p1' : ''; }
   const span = T.finish - T.start, pc = v => clamp((v - T.start) / span, 0, 1) * 100 + '%';
   for (let k = 0; k < G.rivals.length; k++) dots[k].style.bottom = pc(G.rivals[k].s || T.start);
